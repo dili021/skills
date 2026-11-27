@@ -58,11 +58,11 @@ To drive it yourself, call **`/implement`** or **`/lanes`** directly. Both build
 
 **`/walkthrough`** is your own pass. A proxy puts a panel over the running app with each flow to try, its steps, what you should see and the verifier's evidence, plus the decisions you may want to overturn, next to the step they touch. Nothing is committed; your results go back to the agent and onto the review page. `/afk` starts it at the end of a run; call it yourself for any branch.
 
-You merge. No skill here merges.
+You merge into the base branch. No skill here does.
 
 ### 6. The lessons
 
-**`/retro`** looks back over a session and proposes changes to the agent's environment: a lint rule, a row in `CONSTRAINTS.md`, a proof case or a line in the verify guide. It also reads `docs/agents/lessons.md`, the buffer `/afk` fills with mistakes that may recur, and proposes a check once one kind of mistake has three entries.
+**`/retro`** looks back over a session and proposes changes to the agent's environment: a lint rule, a row in `CONSTRAINTS.md`, a proof case or a line in the verify guide. It also reads `docs/agents/lessons.md`, the buffer `/afk` fills with mistakes that may recur, and proposes a check when a kind of mistake keeps coming back.
 
 ## Context between phases
 

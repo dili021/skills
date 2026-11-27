@@ -1,6 +1,6 @@
 # Handoff
 
-How a finished run reaches the person who merges. `/afk` reads this file. No skill merges.
+How a finished run reaches the person who merges. `/afk` and `/lanes` read this file. No skill merges into the base branch.
 
 **Mode:** <pull request | local branch>
 

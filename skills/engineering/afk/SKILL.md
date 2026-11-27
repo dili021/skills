@@ -7,7 +7,7 @@ argument-hint: "ticket, spec, issue or problem statement"
 
 # AFK
 
-Take a task from its brief to **merge-ready** without the user: built, proven, reviewed, green, with the evidence written down. `docs/agents/handoff.md` says what merge-ready is in this repo: a pull request that is ready for review, or a local branch with a handoff note. The user merges. This skill never merges, deploys or force-pushes.
+Take a task from its brief to **merge-ready** without the user: built, proven, reviewed, green, with the evidence written down. `docs/agents/handoff.md` says what merge-ready is in this repo: a pull request that is ready for review, or a local branch with a handoff note. The user merges. This skill never merges into the base branch, deploys or force-pushes.
 
 ## The contract
 

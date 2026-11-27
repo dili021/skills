@@ -5,9 +5,18 @@ description: Build a set of tickets in parallel, one agent and one worktree per 
 
 # Lanes
 
-Implement a set of tickets in parallel. Cut the tickets into **lanes**, give each lane its own git worktree, its own branch and its own agent, and merge each lane into the base branch as it reports in.
+Implement a set of tickets in parallel. Cut the tickets into **lanes**, give each lane its own git worktree, its own branch and its own agent, and land each lane as it reports in.
 
 A **lane** is a chain of tickets that must run in order because each blocks the next. Lanes are independent of each other by construction, so they run at the same time.
+
+## Where lanes land
+
+`docs/agents/handoff.md` names the mode and the **base branch**. Only the person merges into the base branch. A lane has **landed** when its work is where the mode puts it:
+
+- **Local branch**: the run has one **work branch**: the branch `/afk` made when it called you, otherwise `lanes/<slug>` cut from the base branch. Each lane is cut from the work branch and lands when you merge it back into the work branch. The person merges the work branch into the base branch.
+- **Pull request**: each lane is cut from `origin/<base>` right after `git fetch`, and ends on its own pull request into the base branch, opened as `handoff.md` says. It lands when the person merges that pull request. Lanes never merge into each other; after each landing, merge the base branch into every lane branch still open, so the next pull request stays clean.
+
+With no `handoff.md`, run as local branch and say so in the report.
 
 `/implement` is the single-lane version of this. When step 2 cuts one lane, stop here and call the Skill tool with `implement`.
 
@@ -42,8 +51,8 @@ Show the user a numbered list of lanes, each with its tickets in order, and a se
 
 For every join, ask which policy it runs under:
 
-- **Eager**: the join starts the moment its blocking lanes have merged into the base branch, while other lanes are still running.
-- **Held**: the join waits until every lane has reported back, then runs as a final lane on the fully merged base.
+- **Eager**: the join starts the moment its blocking lanes have landed, while other lanes are still running. In pull-request mode that waits on the person's merges.
+- **Held**: the join waits until every lane has landed, then runs as a final lane on top of all of them.
 
 Also ask whether the lane cut is right and whether any lane should be split or folded.
 
@@ -69,10 +78,11 @@ Get the user's approval on the plan. Ask about anything the probe could not sett
 
 ### 5. Create the worktrees and prove them green
 
-For each lane, from the base branch:
+For each lane, from its start point: the work branch in local-branch mode, `origin/<base>` in pull-request mode. Name the start point explicitly; without one, git cuts the branch from whatever HEAD is.
 
 ```bash
-git worktree add ../<repo>-lane-<N> -b lane/<N>-<slug>
+git fetch origin                                                   # pull-request mode
+git worktree add ../<repo>-lane-<N> -b lane/<N>-<slug> <start point>
 ```
 
 Apply the approved setup plan to each worktree, then run the repo's typecheck and test commands inside it.
@@ -85,21 +95,22 @@ Write one brief per lane following [`LANE-BRIEF.md`](LANE-BRIEF.md), then dispat
 
 Ready lanes are the ones with no unmet blockers. Eager joins stay undispatched until step 7 releases them; held joins stay undispatched until every lane has reported.
 
-### 7. Merge each lane as it reports, then release the frontier
+### 7. Land each lane as it reports, then release the frontier
 
 When a lane reports back:
 
-1. Read its report against the brief's format. When a field is missing or a check was skipped, send the lane agent back to finish it rather than merging.
-2. Merge its branch into the base branch. On conflict, use `/resolving-merge-conflicts`.
-3. Run the project's `check` command from `CONSTRAINTS.md` on the base branch, or typecheck and the full test suite when the repo has none. A red base blocks every later merge, so fix it before taking the next lane. When the merge hook from `constraints` is active, the merge itself already ran `check`.
-4. Release the **frontier**: dispatch any eager join whose blocking lanes have now merged. Give a released join a fresh worktree cut from the current base branch, set up per step 4's plan.
+1. Read its report against the brief's format. When a field is missing or a check was skipped, send the lane agent back to finish it rather than landing it.
+2. Land it by the mode:
+   - **Local branch**: merge its branch into the work branch, on conflict with `/resolving-merge-conflicts`. Then run the project's `check` command from `CONSTRAINTS.md` on the work branch, or typecheck and the full test suite when the repo has none. A red work branch blocks every later merge, so fix it before taking the next lane. When the merge hook from `constraints` is active, the merge itself already ran `check`.
+   - **Pull request**: in the lane's worktree, run `check`, then `/code-review`, then `/verdict` against that lane's tickets, and open its pull request only when all three pass. It lands when the person merges it; then merge the base branch into every open lane branch.
+3. Release the **frontier**: dispatch any eager join whose blocking lanes have now landed. Give a released join a fresh worktree cut from the current start point, set up per step 4's plan.
 
-Repeat until every lane and eager join has merged. Then dispatch the held joins, and merge them the same way.
+Repeat until every lane and eager join has landed. Then dispatch the held joins, and land them the same way.
 
 ### 8. Verify and clean up
 
-On the base branch, with everything merged: run `check` (or the full test suite), then `/code-review`, then `/verdict` against the tickets' acceptance criteria.
+In local-branch mode, on the work branch with every lane merged: run `check` (or the full test suite), then `/code-review`, then `/verdict` against all the tickets' acceptance criteria. In pull-request mode each pull request already carries its own.
 
-Remove the lane worktrees with `git worktree remove`, and delete the merged lane branches.
+Remove the lane worktrees with `git worktree remove`. In local-branch mode, delete the lane branches merged into the work branch. In pull-request mode, a lane branch stays until the person merges its pull request.
 
 Report to the user: the verdict, which lanes ran, what each delivered, every conflict you resolved and how, anything a lane left undone, and anything a lane discovered that changes the remaining work.

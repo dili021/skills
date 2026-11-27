@@ -25,7 +25,7 @@ You own **lane <N>**. Work only inside `<worktree path>`, on branch `lane/<N>-<s
 - Commit to your own branch as you finish each ticket.
 - Stay on your branch. Do not merge, rebase, pull, or switch branches, and do not touch the base branch or any other lane's worktree.
 - Start a dev server only on the port assigned above.
-- Never open a terminal or console window in the foreground: run commands only through your shell tool, long ones in its background mode; no `start`, `cmd /c start`, `wt`, or `Start-Process` without `-WindowStyle Hidden`; every `spawn`/`exec` in a script passes `windowsHide: true`; browsers run headless. Put this rule, word for word, in the brief of every subagent you start.
+- Run commands through your shell tool and browsers headless, so nothing opens a window on the person's desktop.
 
 **Stop and report early when:** a ticket needs a file another lane owns, a blocker you were told was done turns out to be missing, the setup in your worktree is broken, or an acceptance criterion contradicts the code you find.
 
@@ -45,4 +45,4 @@ You own **lane <N>**. Work only inside `<worktree path>`, on branch `lane/<N>-<s
 
 - The **files you own** and **files another lane owns** fields come out of the collision check in step 2 of `SKILL.md`. When the check found nothing shared, say so rather than leaving the field blank.
 - Copy the run commands from the setup plan you already proved green in step 5. Do not make the lane agent rediscover how the repo builds.
-- A released join's brief adds one line: the lanes that merged before it started, and what they changed, taken from their reports.
+- A released join's brief adds one line: the lanes that landed before it started, and what they changed, taken from their reports.
