@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Cut AI tells from any writing. Load it before writing prose for a person: a reply, a commit message, a PR description, a doc, a report. Always applies.
+description: "Cut AI tells from any writing. Load it before writing prose for a person: a reply, a commit message, a PR description, a doc, a report. Always applies."
 ---
 
 # Unslop

@@ -17,8 +17,4 @@ Commit your work to the current branch.
 
 When `/afk` or `/lanes` called you, return to it: it writes the handoff.
 
-When the user called you directly, hand off the way `/afk` does, by steps 13, 15 and 16 of [`../afk/SKILL.md`](../afk/SKILL.md):
-
-- Write `.afk/<branch>/HANDOFF.md`: the Attention section in two parts, **For you** and **Info**, then Summary, Merge Danger, **Lessons** and what you tried and discarded.
-- Push and open a pull request only when the user asked for one; otherwise "push and open the PR" is the first For you item. When a PR exists, its Attention items become threads, in the form `docs/agents/handoff.md` gives.
-- Build the review page with `node scripts/review.mjs --class "<class>"`, then reply short, in the five parts of step 16. The walkthrough link is offered, not started.
+When the user called you directly, hand off by the section **The handoff** of [`../afk/SKILL.md`](../afk/SKILL.md), with two differences: push and open a pull request only when the user asked for one, otherwise "push and open the PR" is the first For you item; and the walkthrough link is offered, not started.

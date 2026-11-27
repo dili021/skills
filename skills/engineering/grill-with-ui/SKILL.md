@@ -1,6 +1,7 @@
 ---
 name: grill-with-ui
 description: Run a grilling interview on a local browser page instead of the terminal. Every question is laid out with its recommendation, answerable in any order, with a per-question discussion thread and one "Send to Agent" button. Use when the user says "grill with ui", invokes /grill-with-ui with a topic, or says "/grill-with-ui resume".
+disable-model-invocation: true
 ---
 
 # grill-with-ui
@@ -182,7 +183,7 @@ described there, then return to listening.
 3. If an answer changes the recommendation of a still-open question, give that question its
    new `rec` and `updated: true` (the page marks it). Set `updated: false` once the user
    answers it.
-4. Add the next round: the frontier (see Interview method), up to three when independent,
+4. Add the next round: the whole frontier (see Interview method),
    each a new question entry with `deps` listing the question ids it depends on. New
    questions get the next round number. If the tree is fully walked, add no questions and
    set `note` to a short sentence saying every branch is settled and Finish is the next step.
@@ -210,8 +211,8 @@ understanding, walking each branch of the design tree and resolving dependencies
 decisions in order:
 
 - A question is asked only when its prerequisites are settled. Each round is the current
-  **frontier**: the questions that can be asked now. Ask up to three per round when they are
-  independent of each other; one when they are not. Record each question's `deps`.
+  **frontier**: the questions that can be asked now. Ask the whole frontier in one round; the
+  page lets the user answer in any order. Record each question's `deps`.
 - Every question has a `title`, a `body` that states what hangs on it, lettered `options`
   (two to four), and `rec` with the recommended option and a one-paragraph `why` that names
   the trade-off. A question with no sensible options has `options: []` and `rec.text`.

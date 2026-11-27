@@ -19,7 +19,7 @@ claude plugin marketplace add dili021/skills
 claude plugin install dili-skills@dili
 ```
 
-Already installed: `/plugin update`. A repo that still has `CONTEXT.md` renames it to `GLOSSARY.md`.
+Already installed: `/plugin update`.
 
 In the work repo, run `/setup-dili-skills` once. It records the issue tracker, the triage labels and where the glossary and ADRs live, then runs steps 2 and 3 below, turns the flow on for this clone, and ends with a readiness table. `/setup-dili-skills off` turns it off again; a new clone runs `/setup-dili-skills` to turn it on there. `/ask-dili` answers which skill fits a situation.
 
@@ -75,7 +75,7 @@ Each correction becomes a check: a lint rule, a row in `CONSTRAINTS.md`, a proof
 
 Two habits keep the setup from rotting:
 
-- **A buffer before a fix.** `/afk` ends each run by proposing rows for `docs/agents/lessons.md`: mistakes that a check, a verifier or I had to catch and that could happen again. I say which to add. `/retro` reads the file and proposes a check once one kind of mistake has three rows, or after a single verifier miss: a bug I found in work that had a PASS verdict.
+- **A buffer before a fix.** `/afk` ends each run by proposing rows for `docs/agents/lessons.md`: mistakes that a check, a verifier or I had to catch and that could happen again. I say which to add. `/retro` reads the file and decides when a kind of mistake becomes a check.
 - **A command instead of a throwaway script.** The verify guide tells agents to save any new driving script in `verify/helpers/candidates/`. `/maintain-verification-skill` merges candidates that do the same job into one helper command and proves it live.
 
 Once a week, `/maintain-verification-skill`, so the feature map keeps matching the app.
