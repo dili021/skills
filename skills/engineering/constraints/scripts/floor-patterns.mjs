@@ -2,6 +2,8 @@
 // checker, what a suppression or a skipped test looks like. floor-guard.config.json beside this
 // file picks the stacks and adds the repo's own patterns:
 //   { "stacks": ["dotnet", "ts", "python"], "extra": { "test": ["^verify/prove/"], ... } }
+// `extra.tooling` names files that only drive or document the proof (an agent skill's scripts and
+// recipes): they are not product code, so changing them leaves a verdict standing.
 // With no config file every stack is on. A bad config throws; callers report it as "could not run".
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -86,12 +88,14 @@ export function loadPatterns(configPath = join(dirname(fileURLToPath(import.meta
     TESTS: union('test'),
     ASSERTS: union('assert'),
     CHECKER_CONFIG: union('config'),
+    TOOLING: union('tooling'),
     LINE_RULES: active.flatMap((s) => s.lines ?? []),
   };
   p.isTest = (f) => p.TESTS.test(f);
   p.isCheckerConfig = (f) => p.CHECKER_CONFIG.test(f);
-  // Product code is what a verdict is about: every file that is not a test, a checker's config or
-  // a Markdown document.
-  p.isProduct = (f) => !p.isTest(f) && !p.isCheckerConfig(f) && !/\.md$/i.test(f);
+  p.isTooling = (f) => p.TOOLING.test(f);
+  // Product code is what a verdict is about: every file that is not a test, a checker's config,
+  // proof tooling or a Markdown document.
+  p.isProduct = (f) => !p.isTest(f) && !p.isCheckerConfig(f) && !p.isTooling(f) && !/\.md$/i.test(f);
   return p;
 }

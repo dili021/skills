@@ -298,3 +298,16 @@ test('a verdict report is refused when it cannot back its result', () => {
   assert.equal(r.verdict('FAIL', [pass, { criterion: 'export finishes', result: 'INCONCLUSIVE', observed: 'no export path in the mock' }]).status, 0, 'FAIL may carry open criteria');
   assert.equal(r.verdict('PASS', [pass]).status, 0);
 });
+
+// A project skill that drives the app for proof (its recipes and helper scripts) is tooling: a
+// change to it after the verdict leaves the verdict standing, when floor-guard.config.json says so.
+test('verdict-fresh holds through files the config names as tooling', () => {
+  const r = workRepo();
+  r.write('scripts/floor-guard.config.json', JSON.stringify({ stacks: ['ts'], extra: { tooling: ['(^|/)\\.claude/skills/'] } }));
+  r.commit('tooling config');
+  r.verdict('PASS');
+  r.write('.claude/skills/verify-app/helpers/drive.mjs', 'export {};\n');
+  assert.equal(r.gate('verdict-fresh').status, 0, r.gate('verdict-fresh').stdout);
+  r.write('src/app.ts', 'export const a = 3;\n');
+  assert.equal(r.gate('verdict-fresh').status, 1);
+});
