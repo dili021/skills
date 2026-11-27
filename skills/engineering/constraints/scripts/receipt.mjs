@@ -108,6 +108,45 @@ const OVERRIDE_AS = ['contract-unclear', 'trade-off', 'noise'];
 const now = () => new Date().toISOString();
 const asList = (e) => (Array.isArray(e) ? e : e ? [e] : []);
 
+// Two full checks at once overload the machine and time tests out, so every `run check` in any
+// worktree of the repo waits for the one in progress. The lock is a directory in the shared git dir;
+// one whose process is gone is taken over. It goes when this process exits, however it exits.
+function takeCheckLock() {
+  const lock = join(git(['rev-parse', '--path-format=absolute', '--git-common-dir']), 'check.lock');
+  const ownerFile = join(lock, 'owner.json');
+  const alive = (pid) => {
+    try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+  };
+  const readOwner = () => {
+    try { return JSON.parse(readFileSync(ownerFile, 'utf8')); } catch { return null; }
+  };
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  let announced = false;
+  for (;;) {
+    try {
+      mkdirSync(lock);
+      writeFileSync(ownerFile, JSON.stringify({ pid: process.pid, cwd: process.cwd(), since: now() }));
+      break;
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+    }
+    // The owner file is written right after the directory, so a missing one is a run just starting.
+    const owner = readOwner();
+    if (owner && !alive(owner.pid)) {
+      console.log(`receipt: taking over a stale lock from pid ${owner.pid} (${owner.cwd})`);
+      rmSync(lock, { recursive: true, force: true });
+      continue;
+    }
+    if (owner && !announced) {
+      console.log(`receipt: waiting for the check in ${owner.cwd} (pid ${owner.pid}, since ${owner.since})`);
+      announced = true;
+    }
+    Atomics.wait(pause, 0, 0, 500);
+  }
+  process.on('exit', () => rmSync(lock, { recursive: true, force: true }));
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(130));
+}
+
 function run(args) {
   const sep = args.indexOf('--');
   if (sep < 2 || sep === args.length - 1) usage();
@@ -118,8 +157,9 @@ function run(args) {
     else usage();
   }
   const command = args.slice(sep + 1);
+  if (kind === 'check') takeCheckLock();
   const tree = treeId();
-  const r = spawnSync(command[0], command.slice(1), { stdio: 'inherit', shell: process.platform === 'win32' });
+  const r = spawnSync(command[0], command.slice(1), { stdio: 'inherit', shell: process.platform === 'win32', windowsHide: true });
   // A command that could not start is the harness failing, not the app: exit 2.
   if (r.error) console.error(`receipt: could not run ${command[0]}: ${r.error.message}`);
   const exit = r.error ? 2 : (r.status ?? 1);

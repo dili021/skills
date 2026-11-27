@@ -1,6 +1,7 @@
 // Receipts and the gate: what each verifier accepts and what makes it fail.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeRepo } from './helpers.mjs';
@@ -233,4 +234,40 @@ test('tree id works when .verify and the local Claude settings exist and git ign
   assert.equal(out.status, 0, out.stderr);
   r.write('.claude/settings.local.json', '{"changed":true}');
   assert.equal(r.node('receipt.mjs', ['tree']).stdout, out.stdout);
+});
+
+// Two full checks at once overload the machine and time tests out, so `run check` takes a lock in
+// the shared git dir: every worktree of the repo waits for the one check in progress.
+test('two checks never overlap, also from two worktrees', async () => {
+  const r = workRepo();
+  const wt = r.dir + '-lane';
+  r.git('worktree', 'add', '-q', wt, '-b', 'lane/1');
+  const log = r.dir + '-check.log';
+  const slow = r.dir + '-slow.cjs';
+  writeFileSync(slow, `const f = require('fs');\nf.appendFileSync(${JSON.stringify(log)}, 'start\\n');\n`
+    + `setTimeout(() => f.appendFileSync(${JSON.stringify(log)}, 'end\\n'), 700);\n`);
+  const start = (cwd) => new Promise((done) => {
+    const p = spawn(process.execPath, [join(r.dir, 'scripts', 'receipt.mjs'), 'run', 'check', 'check', '--', 'node', slow], { cwd, windowsHide: true });
+    p.on('close', done);
+  });
+  await Promise.all([start(r.dir), start(wt)]);
+  assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n'), ['start', 'end', 'start', 'end']);
+  assert.ok(!existsSync(join(r.dir, '.git', 'check.lock')), 'the lock is gone after the run');
+});
+
+test('a lock left by a process that is gone is taken over', () => {
+  const r = workRepo();
+  mkdirSync(join(r.dir, '.git', 'check.lock'));
+  writeFileSync(join(r.dir, '.git', 'check.lock', 'owner.json'), JSON.stringify({ pid: 2147483646, cwd: r.dir }));
+  const out = r.node('receipt.mjs', ['run', 'check', 'check', '--', 'node', '-e', '0']);
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, /stale lock/);
+});
+
+test('other kinds run without the lock', () => {
+  const r = workRepo();
+  mkdirSync(join(r.dir, '.git', 'check.lock'));
+  writeFileSync(join(r.dir, '.git', 'check.lock', 'owner.json'), JSON.stringify({ pid: process.pid, cwd: r.dir }));
+  const out = r.node('receipt.mjs', ['run', 'prove', 'one', '--', 'node', '-e', '0']);
+  assert.equal(out.status, 0, out.stderr);
 });
