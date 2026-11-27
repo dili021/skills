@@ -149,7 +149,7 @@ test('the merge hook runs check without git\'s hook environment, also from a lin
   r.write('src/state.txt', 'green\n');
   r.commit('base');
   r.git('config', 'core.hooksPath', '.githooks');
-  const wt = join(r.dir, '..', r.dir.split('/').pop() + '-main');
+  const wt = r.dir + '-main';
   r.git('checkout', '-q', '-b', 'work');
   r.write('src/more.txt', 'x\n');
   r.commit('work');

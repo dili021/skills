@@ -30,7 +30,7 @@ test('the page data carries the handoff, the verdict with its evidence, receipts
 
   const out = r.node('review.mjs', ['--class', 'merge-ready', '--base', 'main']);
   assert.equal(out.status, 0, out.stderr);
-  assert.match(out.stdout.trim(), /\.afk\/review\.html#feature\/0070-reload$/);
+  assert.match(out.stdout.trim(), /\.afk[\\/]review\.html#feature\/0070-reload$/);
   assert.ok(existsSync(join(r.dir, '.afk', 'review.html')));
 
   const data = load(join(run, 'review-data.js'), 'REVIEW');

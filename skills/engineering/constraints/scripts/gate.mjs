@@ -57,9 +57,9 @@ const VERIFIERS = {
   'check-green': ({ tree, patterns }) => {
     const r = readReceipt('check', 'check');
     if (!r) return fail('check-green', 'no check receipt on this branch; run `check`');
-    if (r.exit !== 0) return fail('check-green', `the last check exited ${r.exit}`);
+    if (r.exit !== 0) return fail('check-green', `the last check exited ${r.exit}; fix what it reported and run \`check\` again`);
     const why = staleness(r, tree, (f) => !isProse(f));
-    return why ? fail('check-green', `the last green check is stale: ${why}`) : ok('check-green');
+    return why ? fail('check-green', `the last green check is stale: ${why}; run \`check\` again`) : ok('check-green');
   },
 
   'receipts-fresh': ({ tree, patterns }) => {
@@ -72,9 +72,9 @@ const VERIFIERS = {
     if (proofs.length === 0) return ok('receipts-fresh', 'no proof receipts on this branch');
     const reasons = [];
     for (const r of proofs) {
-      if (r.exit !== 0) reasons.push(`prove ${r.name} exited ${r.exit}`);
+      if (r.exit !== 0) reasons.push(`prove ${r.name} exited ${r.exit}; fix it and run \`verify/cli prove ${r.name}\` again`);
       const why = staleness(r, tree, productChange(patterns, r.tree, tree));
-      if (why) reasons.push(`prove ${r.name}: ${why}`);
+      if (why) reasons.push(`prove ${r.name}: ${why}; run \`verify/cli prove ${r.name}\` again`);
     }
     return reasons.length ? fail('receipts-fresh', ...reasons) : ok('receipts-fresh');
   },
@@ -83,17 +83,17 @@ const VERIFIERS = {
     if (!existsSync(join(worktreeTop(), 'verify', 'cli'))) return ok('prove-all', 'no verify CLI in this repo');
     const r = readReceipt('prove', 'all');
     if (!r) return fail('prove-all', 'no receipt for the full proof run; run `node scripts/receipt.mjs run prove all -- verify/cli prove`');
-    if (r.exit !== 0) return fail('prove-all', `the full proof run exited ${r.exit}`);
+    if (r.exit !== 0) return fail('prove-all', `the full proof run exited ${r.exit}; fix the failing cases and run \`node scripts/receipt.mjs run prove all -- verify/cli prove\` again`);
     const why = staleness(r, tree, productChange(patterns, r.tree, tree));
-    return why ? fail('prove-all', why) : ok('prove-all');
+    return why ? fail('prove-all', `${why}; run \`node scripts/receipt.mjs run prove all -- verify/cli prove\` again`) : ok('prove-all');
   },
 
   'verdict-fresh': ({ tree, patterns }) => {
     const r = readReceipt('verdict', 'verdict');
-    if (!r) return fail('verdict-fresh', 'no verdict receipt on this branch');
-    if (r.overall === 'FAIL') return fail('verdict-fresh', 'the last verdict is FAIL');
+    if (!r) return fail('verdict-fresh', 'no verdict receipt on this branch; run /verdict');
+    if (r.overall === 'FAIL') return fail('verdict-fresh', 'the last verdict is FAIL; fix the failing criteria and run /verdict again');
     const why = staleness(r, tree, productChange(patterns, r.tree, tree));
-    return why ? fail('verdict-fresh', why) : ok('verdict-fresh', r.overall);
+    return why ? fail('verdict-fresh', `${why}; run /verdict again`) : ok('verdict-fresh', r.overall);
   },
 
   'branch-on-base-tip': ({ base }) => {
@@ -111,9 +111,9 @@ const VERIFIERS = {
   'handoff-complete': () => {
     const branch = branchKey();
     const note = join(primaryRoot(), '.afk', branch, 'HANDOFF.md');
-    if (!existsSync(note)) return fail('handoff-complete', `no handoff note at .afk/${branch}/HANDOFF.md`);
+    if (!existsSync(note)) return fail('handoff-complete', `no handoff note at .afk/${branch}/HANDOFF.md; write it as the afk skill's section The handoff says`);
     const attention = attentionSection(readFileSync(note, 'utf8'));
-    if (attention === null) return fail('handoff-complete', 'the handoff note has no Attention section');
+    if (attention === null) return fail('handoff-complete', 'the handoff note has no Attention section; add `## Attention` with what the person must look at, or "none"');
     const reasons = [];
     const flat = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
     for (const o of readReceipt('verdict', 'verdict')?.overrides ?? []) {

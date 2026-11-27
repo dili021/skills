@@ -16,8 +16,9 @@ function workRepo() {
   r.git('checkout', '-q', '-b', 'work');
   r.check = (code = 0) => r.node('receipt.mjs', ['run', 'check', 'check', '--', process.execPath, '-e', `process.exit(${code})`]);
   r.gate = (name, ...args) => r.node('gate.mjs', [name, '--base', 'main', ...args]);
-  r.verdict = (overall, criteria = [{ criterion: 'status survives reload', result: 'PASS', evidence: [] }]) => {
+  r.verdict = (overall, criteria = [{ criterion: 'status survives reload', result: 'PASS', evidence: ['after-reload.png'], observed: 'the status shows Active after reload' }]) => {
     mkdirSync(join(r.dir, '.verify'), { recursive: true });
+    writeFileSync(join(r.dir, '.verify/after-reload.png'), 'png');
     writeFileSync(join(r.dir, '.verify/report.json'), JSON.stringify({ overall, criteria, outside: [] }));
     return r.node('receipt.mjs', ['verdict', join(r.dir, '.verify/report.json')]);
   };
@@ -163,7 +164,7 @@ test('prove-all is skipped without a verify CLI and required with one', () => {
 
 test('receipts from a linked worktree land in the primary checkout', () => {
   const r = workRepo();
-  const wt = join(r.dir, '..', r.dir.split('/').pop() + '-lane');
+  const wt = r.dir + '-lane';
   r.git('worktree', 'add', '-q', wt, '-b', 'lane/1');
   r.node('receipt.mjs', ['run', 'check', 'check', '--', process.execPath, '-e', '0'], { cwd: wt });
   assert.ok(existsSync(join(r.dir, '.verify/receipts/lane/1/check--check.json')));
@@ -270,4 +271,30 @@ test('other kinds run without the lock', () => {
   writeFileSync(join(r.dir, '.git', 'check.lock', 'owner.json'), JSON.stringify({ pid: process.pid, cwd: r.dir }));
   const out = r.node('receipt.mjs', ['run', 'prove', 'one', '--', 'node', '-e', '0']);
   assert.equal(out.status, 0, out.stderr);
+});
+
+test('on Windows a .cmd command runs through cmd.exe with its arguments quoted', { skip: process.platform !== 'win32' }, () => {
+  const r = workRepo();
+  r.write('tools/echo-exit.cmd', '@echo off\r\nif "%~1"=="two words" exit /b 4\r\nexit /b 9\r\n');
+  const out = r.node('receipt.mjs', ['run', 'check', 'check', '--', join(r.dir, 'tools', 'echo-exit.cmd'), 'two words']);
+  assert.equal(out.status, 4, out.stderr);
+});
+
+// The receipt is the record the gate trusts, so a report that cannot back its own result is refused.
+test('a verdict report is refused when it cannot back its result', () => {
+  const r = workRepo();
+  const pass = { criterion: 'status survives reload', result: 'PASS', evidence: ['after-reload.png'], observed: 'Active after reload' };
+  const refused = (overall, criteria, why) => {
+    const out = r.verdict(overall, criteria);
+    assert.equal(out.status, 2, why);
+    return out.stderr;
+  };
+  assert.match(refused('PASS', [], 'no criteria'), /no criteria/);
+  assert.match(refused('PASS', [{ ...pass, evidence: [] }], 'PASS without evidence'), /status survives reload.*no evidence/);
+  assert.match(refused('PASS', [{ ...pass, evidence: ['missing.png'] }], 'evidence file missing'), /missing.png/);
+  assert.match(refused('PASS', [{ ...pass, observed: '' }], 'nothing observed'), /observed/);
+  assert.match(refused('PASS', [pass, { criterion: 'export finishes', result: 'INCONCLUSIVE' }], 'PASS over an open criterion'), /export finishes.*INCONCLUSIVE/);
+  assert.match(refused('PASS', [{ ...pass, result: 'MAYBE' }], 'unknown result'), /MAYBE/);
+  assert.equal(r.verdict('FAIL', [pass, { criterion: 'export finishes', result: 'INCONCLUSIVE', observed: 'no export path in the mock' }]).status, 0, 'FAIL may carry open criteria');
+  assert.equal(r.verdict('PASS', [pass]).status, 0);
 });

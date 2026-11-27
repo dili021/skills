@@ -147,6 +147,29 @@ function takeCheckLock() {
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(130));
 }
 
+// How to start a command. Elsewhere it starts as given. On Windows a name like `npx` is a .cmd
+// file that only cmd.exe can start, and cmd.exe splits an unquoted path such as
+// C:\Program Files\nodejs\node.exe at its space. So the command is looked up on PATH first: an
+// .exe starts directly, a .cmd or .bat goes through cmd.exe with each argument quoted, and
+// nothing found returns null.
+export function startable(command, { platform = process.platform, env = process.env } = {}) {
+  const [name, ...args] = command;
+  if (platform !== 'win32') return { file: name, args, shell: false };
+  const exts = (env.PATHEXT || '.COM;.EXE;.BAT;.CMD').toLowerCase().split(';').filter(Boolean);
+  const dirs = /[\\/]/.test(name) ? [''] : ['', ...(env.PATH || env.Path || '').split(';').filter(Boolean)];
+  const hasExt = exts.some((e) => name.toLowerCase().endsWith(e));
+  for (const dir of dirs) {
+    const base = dir ? join(dir, name) : name;
+    for (const file of hasExt ? [base] : exts.map((e) => base + e)) {
+      if (!existsSync(file) || !statSync(file).isFile()) continue;
+      if (!/\.(cmd|bat)$/i.test(file)) return { file, args, shell: false };
+      const quote = (a) => (/^[\w.:\\/=-]+$/.test(a) ? a : `"${a.replace(/"/g, '""')}"`);
+      return { file: quote(file), args: args.map(quote), shell: true };
+    }
+  }
+  return null;
+}
+
 function run(args) {
   const sep = args.indexOf('--');
   if (sep < 2 || sep === args.length - 1) usage();
@@ -159,12 +182,45 @@ function run(args) {
   const command = args.slice(sep + 1);
   if (kind === 'check') takeCheckLock();
   const tree = treeId();
-  const r = spawnSync(command[0], command.slice(1), { stdio: 'inherit', shell: process.platform === 'win32', windowsHide: true });
+  const start = startable(command);
+  const r = start
+    ? spawnSync(start.file, start.args, { stdio: 'inherit', shell: start.shell, windowsHide: true })
+    : { error: new Error('not found') };
   // A command that could not start is the harness failing, not the app: exit 2.
   if (r.error) console.error(`receipt: could not run ${command[0]}: ${r.error.message}`);
   const exit = r.error ? 2 : (r.status ?? 1);
   writeReceipt({ kind, name, tree, head: git(['rev-parse', 'HEAD']), command: command.join(' '), exit, evidence, at: now() });
   process.exit(exit);
+}
+
+const RESULTS = ['PASS', 'FAIL', 'INCONCLUSIVE'];
+
+// What a verifier's report must hold before its verdict counts: every criterion with a known
+// result, a PASS only with saved evidence and a line on what was seen, and an overall PASS only
+// when every criterion passed. A FAIL needs no evidence for its open criteria.
+export function reportProblems(report, dir) {
+  const criteria = Array.isArray(report.criteria) ? report.criteria : [];
+  if (criteria.length === 0) return ['the report has no criteria; copy them from the ticket'];
+  const problems = [];
+  for (const c of criteria) {
+    const name = `"${c.criterion ?? '(unnamed)'}"`;
+    if (!RESULTS.includes(c.result)) {
+      problems.push(`${name} has result ${c.result}; use one of ${RESULTS.join(', ')}`);
+      continue;
+    }
+    if (c.result === 'PASS') {
+      const evidence = asList(c.evidence);
+      if (evidence.length === 0) problems.push(`${name} is PASS with no evidence; save the proof and list its path, or mark it INCONCLUSIVE`);
+      for (const p of evidence) {
+        if (!existsSync(resolve(dir, p))) problems.push(`${name} cites ${p}, which is not there; paths are relative to the report`);
+      }
+      if (!String(c.observed ?? '').trim()) problems.push(`${name} is PASS with nothing in "observed"; write what the evidence shows`);
+    }
+    if (report.overall !== 'FAIL' && c.result !== 'PASS') {
+      problems.push(`${name} is ${c.result}, so the overall result is FAIL`);
+    }
+  }
+  return problems;
 }
 
 function verdict(args) {
@@ -178,6 +234,12 @@ function verdict(args) {
     process.exit(2);
   }
   const criteria = report.criteria ?? [];
+  const problems = reportProblems(report, dirname(reportPath));
+  if (problems.length) {
+    console.error('receipt: the report cannot back its verdict; fix the report, then write the receipt again:');
+    for (const p of problems) console.error(`  - ${p}`);
+    process.exit(2);
+  }
   // A verdict run again after a fix keeps the overrides recorded against the earlier rounds.
   const previous = readReceipt('verdict', 'verdict');
   writeReceipt({
