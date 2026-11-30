@@ -18,7 +18,7 @@ const base = arg('--base', 'origin/main');
 const depth = Number(arg('--depth', '3'));
 const asJson = process.argv.includes('--json');
 const stale = (msg) => { console.error('reach: ' + msg); process.exit(2); };
-const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 });
+const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024, windowsHide: true });
 
 let top;
 try { top = run('git', ['rev-parse', '--show-toplevel']).trim(); } catch { stale('not inside a git work tree'); }
