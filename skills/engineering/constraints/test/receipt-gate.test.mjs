@@ -232,6 +232,18 @@ test('prove-all is skipped without a verify CLI and required with one', () => {
   assert.equal(r.gate('prove-all').status, 0);
 });
 
+test('a stale proof run says to run the proofs again with the command that ran last', () => {
+  const r = workRepo();
+  r.write('verify/cli', '#!/bin/sh\nexit 0\n');
+  r.write('src/app.ts', 'export const a = 1;\n');
+  r.commit('cli and app');
+  r.node('receipt.mjs', ['run', 'prove', 'all', '--', process.execPath, '-e', '0']);
+  r.write('src/app.ts', 'export const a = 2;\n');
+  const out = r.gate('prove-all');
+  assert.equal(out.status, 1);
+  assert.match(out.stdout + out.stderr, /run the proofs again: `node scripts\/receipt\.mjs run prove all -- .*-e 0`/);
+});
+
 test('receipts from a linked worktree land in the primary checkout', () => {
   const r = workRepo();
   const wt = r.dir + '-lane';

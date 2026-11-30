@@ -82,10 +82,13 @@ const VERIFIERS = {
   'prove-all': ({ tree, patterns }) => {
     if (!existsSync(join(worktreeTop(), 'verify', 'cli'))) return ok('prove-all', 'no verify CLI in this repo');
     const r = readReceipt('prove', 'all');
-    if (!r) return fail('prove-all', 'no receipt for the full proof run; run `node scripts/receipt.mjs run prove all -- verify/cli prove`');
-    if (r.exit !== 0) return fail('prove-all', `the full proof run exited ${r.exit}; fix the failing cases and run \`node scripts/receipt.mjs run prove all -- verify/cli prove\` again`);
+    // The last full run names the command that works on this machine. On Windows a CLI without
+    // an extension runs through its interpreter, as in `node verify/cli prove`, so reuse it.
+    const rerun = `\`node scripts/receipt.mjs run prove all -- ${r?.command ?? 'verify/cli prove'}\``;
+    if (!r) return fail('prove-all', `no receipt for the full proof run; run ${rerun}`);
+    if (r.exit !== 0) return fail('prove-all', `the full proof run exited ${r.exit}; fix the failing cases and run ${rerun} again`);
     const why = staleness(r, tree, productChange(patterns, r.tree, tree));
-    return why ? fail('prove-all', `${why}; run \`node scripts/receipt.mjs run prove all -- verify/cli prove\` again`) : ok('prove-all');
+    return why ? fail('prove-all', `${why}; run the proofs again: ${rerun}`) : ok('prove-all');
   },
 
   'verdict-fresh': ({ tree, patterns }) => {
