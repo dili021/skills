@@ -127,8 +127,9 @@ themselves, edit `skills/writing/unslop/SKILL.md`.
 ## Attribution
 
 Most skills derive from Matt Pocock's, MIT © Matt Pocock, see `LICENSE.mattpocock`.
-`unslop`, `create-verification-skill`, `maintain-verification-skill` and `show-me-your-work`
-derive from pstack, MIT © Lauren Tan (poteto), see `LICENSE.pstack`. `grill-with-ui` derives
+`unslop`, `create-verification-skill`, `maintain-verification-skill`, `show-me-your-work` and
+`no-comments` with its `comment-sicko` agent derive from pstack, MIT © Lauren Tan (poteto), see
+`LICENSE.pstack`. `grill-with-ui` derives
 from Jason Ku's, MIT © Jason Ku, see `LICENSE.jasonku09`; it needs Node 20+ at run time.
 `constraints` follows Addy Osmani's `constraint-driven-development` and carries his floor
 guard script with one added rule, MIT © Addy Osmani, see `LICENSE.addyosmani`. `pr` credits

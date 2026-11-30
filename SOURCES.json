@@ -22,7 +22,9 @@
         "pstack/skills/unslop",
         "pstack/skills/create-verification-skill",
         "pstack/skills/maintain-verification-skill",
-        "pstack/skills/show-me-your-work"
+        "pstack/skills/show-me-your-work",
+        "pstack/skills/no-comments",
+        "pstack/agents/comment-sicko.md"
       ]
     },
     {
@@ -133,6 +135,11 @@
     "maintain-verification-skill": {
       "upstream": "pstack",
       "path": "pstack/skills/maintain-verification-skill",
+      "mode": "port"
+    },
+    "no-comments": {
+      "upstream": "pstack",
+      "path": "pstack/skills/no-comments",
       "mode": "port"
     },
     "pr": {
