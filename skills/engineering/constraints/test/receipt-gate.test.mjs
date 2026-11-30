@@ -250,7 +250,7 @@ test('merge-ready passes only when every verifier passes', () => {
   writeFileSync(join(r.dir, '.afk/work/HANDOFF.md'), EMPTY_ATTENTION);
   const out = r.gate('merge-ready');
   assert.equal(out.status, 0, out.stdout);
-  assert.equal(out.stdout.trim().split('\n').length, 6);
+  assert.equal(out.stdout.trim().split('\n').length, 7);
 });
 
 test('receipts-fresh follows every proof case that still exists', () => {

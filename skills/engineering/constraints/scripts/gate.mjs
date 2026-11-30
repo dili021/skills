@@ -5,9 +5,9 @@
 //   node scripts/gate.mjs <verifier> [--base <branch>]
 //
 // Verifiers: check-green, receipts-fresh, prove-all, verdict-fresh, branch-on-base-tip,
-// handoff-complete, and merge-ready, which runs all of them. Exit 0 when every verifier run
-// passes, 1 when one fails, 2 when one could not run. Without --base, the base branch comes from
-// the "Base branch" line of docs/agents/handoff.md.
+// not-stacked, handoff-complete, and merge-ready, which runs all of them. Exit 0 when every
+// verifier run passes, 1 when one fails, 2 when one could not run. Without --base, the base branch
+// comes from the "Base branch" line of docs/agents/handoff.md.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -108,6 +108,16 @@ const VERIFIERS = {
     }
   },
 
+  'not-stacked': ({ base }) => {
+    const branch = branchKey();
+    if (!branch.startsWith('lane/')) return ok('not-stacked', 'not a lane branch');
+    const start = laneStart(branch, base);
+    if (!start) return error('not-stacked', `no start point for ${branch}; create lanes with the lanes skill's new-lane.mjs, or run \`git config branch.${branch}.laneStart <start point>\``);
+    const reasons = stackedCommits(branch, start).map(({ other, commits }) =>
+      `${branch} carries ${commits.length} commit(s) of ${other} that are not on ${start} (${commits.slice(0, 3).map((c) => c.slice(0, 7)).join(', ')}); cut the lane again from ${start} and move only its own commits over, or wait until ${other} lands on ${start} and merge ${start} in`);
+    return reasons.length ? fail('not-stacked', ...reasons) : ok('not-stacked', `cut from ${start}`);
+  },
+
   'handoff-complete': () => {
     const branch = branchKey();
     const run = join(primaryRoot(), '.afk', branch);
@@ -152,6 +162,41 @@ const VERIFIERS = {
     return reasons.length ? fail('handoff-complete', ...reasons) : ok('handoff-complete');
   },
 };
+
+const gitLines = (args) => {
+  const out = execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).trim();
+  return out ? out.split('\n') : [];
+};
+
+// A lane's start point: what new-lane.mjs recorded, else origin/<base> in pull-request mode.
+function laneStart(branch, base) {
+  try { return gitLines(['config', '--get', `branch.${branch}.laneStart`])[0]; } catch { /* not recorded */ }
+  const p = join(primaryRoot(), 'docs', 'agents', 'handoff.md');
+  const pr = existsSync(p) && /\*\*Mode:\*\*\s*`?pull request/i.test(readFileSync(p, 'utf8'));
+  return pr && base ? `origin/${base}` : null;
+}
+
+// Commits of other lane/* branches that `branch` carries and `start` does not. A commit shared
+// with another lane counts against `branch` when `branch` was cut from inside that lane (its
+// oldest reflog entry is one of the lane's commits), or when the commit is off `branch`'s
+// first-parent line, so it came in through a merge. The lane it came from is not flagged.
+export function stackedCommits(branch, start) {
+  const mine = new Set(gitLines(['rev-list', branch, '--not', start]));
+  const firstParent = new Set(gitLines(['rev-list', '--first-parent', branch, '--not', start]));
+  let created = null;
+  try { created = gitLines(['reflog', 'show', '--format=%H', `refs/heads/${branch}`]).at(-1) ?? null; } catch { /* no reflog */ }
+  const found = [];
+  for (const other of gitLines(['for-each-ref', '--format=%(refname:short)', 'refs/heads/lane/'])) {
+    if (other === branch) continue;
+    const theirs = new Set(gitLines(['rev-list', other, '--not', start]));
+    const shared = [...mine].filter((c) => theirs.has(c));
+    if (shared.length === 0) continue;
+    const cutFromIt = created !== null && theirs.has(created);
+    const commits = cutFromIt ? shared : shared.filter((c) => !firstParent.has(c));
+    if (commits.length) found.push({ other, commits });
+  }
+  return found;
+}
 
 const flat = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -210,7 +255,7 @@ export function attentionSection(markdown) {
   return lines.slice(start + 1, end === -1 ? undefined : end).join('\n');
 }
 
-const ORDER = ['check-green', 'receipts-fresh', 'prove-all', 'verdict-fresh', 'branch-on-base-tip', 'handoff-complete'];
+const ORDER = ['check-green', 'receipts-fresh', 'prove-all', 'verdict-fresh', 'branch-on-base-tip', 'not-stacked', 'handoff-complete'];
 
 // Runs the named verifier, or all of them for merge-ready, and returns one result per verifier.
 export function runGates(name, base = baseFromHandoff()) {

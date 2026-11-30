@@ -78,12 +78,13 @@ Get the user's approval on the plan. Ask about anything the probe could not sett
 
 ### 5. Create the worktrees and prove them green
 
-For each lane, from its start point: the work branch in local-branch mode, `origin/<base>` in pull-request mode. Name the start point explicitly; without one, git cuts the branch from whatever HEAD is.
+Create each lane with this skill's script, from the checkout that holds the work branch:
 
 ```bash
-git fetch origin                                                   # pull-request mode
-git worktree add ../<repo>-lane-<N> -b lane/<N>-<slug> <start point>
+node <this skill>/scripts/new-lane.mjs <N> <slug>
 ```
+
+It reads the mode from `docs/agents/handoff.md` and runs `git worktree add ../<repo>-lane-<N> -b lane/<N>-<slug> <start point>`. The start point is the work branch checked out in local-branch mode (`--from <work branch>` names another), and `origin/<base>` after `git fetch origin` in pull-request mode. It refuses an existing branch or directory, and records the start point for `node scripts/gate.mjs not-stacked`.
 
 Apply the approved setup plan to each worktree, then run the repo's typecheck and test commands inside it.
 
@@ -99,7 +100,7 @@ Ready lanes are the ones with no unmet blockers. Eager joins stay undispatched u
 
 When a lane reports back:
 
-1. Read its report against the brief's format. When a field is missing or a check was skipped, send the lane agent back to finish it rather than landing it.
+1. Read its report against the brief's format. When a field is missing or a check was skipped, send the lane agent back to finish it rather than landing it. Run `node scripts/gate.mjs not-stacked` in the lane's worktree. When it fails, the lane carries another lane's commits; rebuild it from its start point before landing it.
 2. Land it by the mode:
    - **Local branch**: merge its branch into the work branch, on conflict with `/resolving-merge-conflicts`. Then run the project's `check` command from `CONSTRAINTS.md` on the work branch, or typecheck and the full test suite when the repo has none. A red work branch blocks every later merge, so fix it before taking the next lane. When the merge hook from `constraints` is active, the merge itself already ran `check`.
    - **Pull request**: in the lane's worktree, run `check`, then `/code-review`, then `/verdict` against that lane's tickets, and open its pull request only when all three pass. It lands when the person merges it; then merge the base branch into every open lane branch.
