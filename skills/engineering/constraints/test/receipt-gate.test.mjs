@@ -113,8 +113,78 @@ test('an override must be named in the Attention section of the handoff note', (
   const out = r.gate('handoff-complete');
   assert.equal(out.status, 1);
   assert.match(out.stdout, /noise override/);
-  writeFileSync(join(r.dir, '.afk/work/HANDOFF.md'), '# Summary\n\n## Attention\n\n- Status survives  reload: sorted as noise, verifier used a stale build.\n');
+  writeFileSync(join(r.dir, '.afk/work/HANDOFF.md'), '# Summary\n\n## Attention\n\n### For you\n\n- Status survives  reload: sorted as noise, verifier used a stale build.\n\n### Info\n\nnone\n');
   assert.equal(r.gate('handoff-complete').status, 0);
+});
+
+const EMPTY_ATTENTION = '## Attention\n\n### For you\n\nnone\n\n### Info\n\nnone\n';
+
+test('handoff-complete needs both parts of Attention, as headings or bold labels', () => {
+  const r = workRepo();
+  mkdirSync(join(r.dir, '.afk/work'), { recursive: true });
+  const note = (text) => writeFileSync(join(r.dir, '.afk/work/HANDOFF.md'), text);
+  note('## Attention\n\nnone\n\n## Summary\n\n### Info\n\nx\n');
+  let out = r.gate('handoff-complete');
+  assert.equal(out.status, 1);
+  assert.match(out.stdout, /no "For you" part; add `### For you`/);
+  assert.match(out.stdout, /no "Info" part; add `### Info`/, 'an Info heading outside Attention does not count');
+  note('## Attention\n\n### For you\n\nnone\n');
+  out = r.gate('handoff-complete');
+  assert.doesNotMatch(out.stdout, /"For you" part/);
+  assert.match(out.stdout, /no "Info" part/);
+  note('## Attention\n\n- **For you**: none\n- **Info**: none\n');
+  assert.equal(r.gate('handoff-complete').status, 0, r.gate('handoff-complete').stdout);
+  note(EMPTY_ATTENTION);
+  assert.equal(r.gate('handoff-complete').status, 0);
+});
+
+test('handoff-complete: every INCONCLUSIVE criterion of the verdict report is in "For you", by text or id', () => {
+  const r = workRepo();
+  r.verdict('FAIL', [
+    { criterion: 'status survives reload', result: 'PASS', evidence: ['after-reload.png'], observed: 'Active after reload' },
+    { id: 'AC3', criterion: 'the badge reads well to a screen reader', result: 'INCONCLUSIVE' },
+    { criterion: 'export keeps the column order', result: 'INCONCLUSIVE' },
+  ]);
+  mkdirSync(join(r.dir, '.afk/work'), { recursive: true });
+  const note = (forYou, info = 'none') => writeFileSync(join(r.dir, '.afk/work/HANDOFF.md'), `## Attention\n\n### For you\n\n${forYou}\n\n### Info\n\n${info}\n`);
+  note('none', '- AC3 and export keeps the column order are only in Info');
+  let out = r.gate('handoff-complete');
+  assert.equal(out.status, 1);
+  assert.match(out.stdout, /"For you" does not name the INCONCLUSIVE criterion "the badge reads well to a screen reader"; add it/);
+  assert.match(out.stdout, /"For you" does not name the INCONCLUSIVE criterion "export keeps the column order"/);
+  assert.doesNotMatch(out.stdout, /status survives reload/, 'a PASS criterion needs no mention');
+  note('1. AC3: nobody heard the badge. Recommendation: check it with NVDA.\n2. Export keeps the  column order: no export fixture.');
+  assert.equal(r.gate('handoff-complete').status, 0, r.gate('handoff-complete').stdout);
+  note('1. AC31 is a different criterion.\n2. export keeps the column order');
+  assert.match(r.gate('handoff-complete').stdout, /screen reader/, 'an id matches only as a whole word');
+});
+
+test('handoff-complete: every assumed decision and assumed walkthrough note is in "For you"', () => {
+  const r = workRepo();
+  mkdirSync(join(r.dir, '.afk/work'), { recursive: true });
+  writeFileSync(join(r.dir, '.afk/work/decisions.tsv'), [
+    'ts\tphase\tdecision\twhy\tevidence\tresult',
+    '2026-11-10T12:00:00Z\tbuild\tsplit the form into two steps\tshorter\tsrc/form.ts\tdone',
+    '2026-11-10T12:01:00Z\tassumed\tEscape closes only the top overlay\tcontract says so\tsrc/overlay.ts\tdecided',
+    '2026-11-10T12:02:00Z\tassumed\tthe empty state keeps the old look\ttoo heavy otherwise\tsrc/empty.scss\tdecided',
+    '',
+  ].join('\n'));
+  writeFileSync(join(r.dir, '.afk/work/walkthrough.json'), JSON.stringify({
+    notes: [{ id: 'N1', kind: 'trade-off', text: 'slower first paint' }],
+    flows: [{ id: '01', title: 'f', steps: [{ do: 'open', expect: ['x'], notes: [{ id: 'N2', kind: 'assumed', text: 'two tabs stand in for two people' }] }] }],
+  }));
+  const note = (forYou) => writeFileSync(join(r.dir, '.afk/work/HANDOFF.md'), `## Attention\n\n### For you\n\n${forYou}\n\n### Info\n\nnone\n`);
+  note('none');
+  const out = r.gate('handoff-complete');
+  assert.equal(out.status, 1);
+  assert.match(out.stdout, /the assumed decision D2 "Escape closes only the top overlay"/);
+  assert.match(out.stdout, /the assumed decision D3 "the empty state keeps the old look"/);
+  assert.match(out.stdout, /the assumed walkthrough note N2 "two tabs stand in for two people"/);
+  assert.doesNotMatch(out.stdout, /split the form|slower first paint/, 'only assumed items count');
+  note('1. Escape closes only the top overlay. Keep.\n2. Empty state (decisions #3): keep.\n3. N2: keep the two-tab check.');
+  assert.equal(r.gate('handoff-complete').status, 0, r.gate('handoff-complete').stdout);
+  note('1. D2 and D3: keep.\n2. Two tabs stand in for two people.');
+  assert.equal(r.gate('handoff-complete').status, 0, r.gate('handoff-complete').stdout);
 });
 
 test('overrides survive a verdict run again', () => {
@@ -130,7 +200,7 @@ test('handoff-complete fails on missing evidence', () => {
   const r = workRepo();
   r.node('receipt.mjs', ['run', 'prove', 'reload', '--evidence', join(r.dir, 'shot.png'), '--', process.execPath, '-e', '0']);
   mkdirSync(join(r.dir, '.afk/work'), { recursive: true });
-  writeFileSync(join(r.dir, '.afk/work/HANDOFF.md'), '## Attention\n\nnone\n');
+  writeFileSync(join(r.dir, '.afk/work/HANDOFF.md'), EMPTY_ATTENTION);
   assert.match(r.gate('handoff-complete').stdout, /evidence of prove reload is missing/);
   writeFileSync(join(r.dir, 'shot.png'), 'png');
   assert.equal(r.gate('handoff-complete').status, 0);
@@ -177,7 +247,7 @@ test('merge-ready passes only when every verifier passes', () => {
   r.check(0);
   r.verdict('PASS');
   mkdirSync(join(r.dir, '.afk/work'), { recursive: true });
-  writeFileSync(join(r.dir, '.afk/work/HANDOFF.md'), '## Attention\n\nnone\n');
+  writeFileSync(join(r.dir, '.afk/work/HANDOFF.md'), EMPTY_ATTENTION);
   const out = r.gate('merge-ready');
   assert.equal(out.status, 0, out.stdout);
   assert.equal(out.stdout.trim().split('\n').length, 6);

@@ -36,7 +36,7 @@ export function staleness(receipt, tree, matters) {
 // "scripts") beside product facts (dependencies, engines): a change to "scripts" alone is config.
 function productChange(patterns, fromTree, toTree) {
   const outsideScripts = (tree, file) => {
-    const json = JSON.parse(execFileSync('git', ['show', `${tree}:${file}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+    const json = JSON.parse(execFileSync('git', ['show', `${tree}:${file}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }));
     delete json.scripts;
     return JSON.stringify(json);
   };
@@ -99,7 +99,7 @@ const VERIFIERS = {
   'branch-on-base-tip': ({ base }) => {
     if (!base) return error('branch-on-base-tip', 'no base branch: pass --base or fill "Base branch" in docs/agents/handoff.md');
     try {
-      execFileSync('git', ['merge-base', '--is-ancestor', base, 'HEAD'], { stdio: 'ignore' });
+      execFileSync('git', ['merge-base', '--is-ancestor', base, 'HEAD'], { stdio: 'ignore', windowsHide: true });
       return ok('branch-on-base-tip');
     } catch (e) {
       return e.status === 1
@@ -110,15 +110,40 @@ const VERIFIERS = {
 
   'handoff-complete': () => {
     const branch = branchKey();
-    const note = join(primaryRoot(), '.afk', branch, 'HANDOFF.md');
+    const run = join(primaryRoot(), '.afk', branch);
+    const note = join(run, 'HANDOFF.md');
     if (!existsSync(note)) return fail('handoff-complete', `no handoff note at .afk/${branch}/HANDOFF.md; write it as the afk skill's section The handoff says`);
     const attention = attentionSection(readFileSync(note, 'utf8'));
-    if (attention === null) return fail('handoff-complete', 'the handoff note has no Attention section; add `## Attention` with what the person must look at, or "none"');
+    if (attention === null) return fail('handoff-complete', 'the handoff note has no Attention section; add `## Attention` with its two parts, `### For you` and `### Info`, each with its items or "none"');
     const reasons = [];
-    const flat = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
-    for (const o of readReceipt('verdict', 'verdict')?.overrides ?? []) {
+    const { forYou, info } = attentionParts(attention);
+    if (forYou === null) reasons.push('Attention has no "For you" part; add `### For you` with every item that waits on the person, or "none"');
+    if (info === null) reasons.push('Attention has no "Info" part; add `### Info` with what needs no action, or "none"');
+    const verdict = readReceipt('verdict', 'verdict');
+    for (const o of verdict?.overrides ?? []) {
       if (!flat(attention).includes(flat(o.criterion))) {
         reasons.push(`Attention does not name the ${o.as} override of "${o.criterion}"`);
+      }
+    }
+    const waiting = [];
+    if (verdict?.report) {
+      if (!existsSync(verdict.report)) reasons.push(`the verdict report is missing: ${verdict.report}; run /verdict again`);
+      else {
+        const report = JSON.parse(readFileSync(verdict.report, 'utf8'));
+        for (const c of report.criteria ?? []) {
+          if (c.result === 'INCONCLUSIVE') waiting.push({ what: `the INCONCLUSIVE criterion "${c.criterion}"`, text: c.criterion, ids: [c.id] });
+        }
+      }
+    }
+    for (const d of assumedDecisions(join(run, 'decisions.tsv'))) {
+      waiting.push({ what: `the assumed decision D${d.row} "${d.decision}"`, text: d.decision, ids: [`D${d.row}`, `decisions #${d.row}`] });
+    }
+    for (const n of assumedNotes(join(run, 'walkthrough.json'))) {
+      waiting.push({ what: `the assumed walkthrough note ${n.id} "${n.text}"`, text: n.text, ids: [n.id] });
+    }
+    if (forYou !== null) {
+      for (const w of waiting) {
+        if (!mentions(forYou, w.text, w.ids)) reasons.push(`"For you" does not name ${w.what}; add it, by its text or id, with your recommendation`);
       }
     }
     for (const r of listReceipts()) {
@@ -127,6 +152,52 @@ const VERIFIERS = {
     return reasons.length ? fail('handoff-complete', ...reasons) : ok('handoff-complete');
   },
 };
+
+const flat = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Whether `part` names an item: its whole text, or one of its ids as a separate word.
+export function mentions(part, text, ids = []) {
+  if (flat(text) && flat(part).includes(flat(text))) return true;
+  return ids.filter((id) => id !== undefined && id !== null && String(id).trim())
+    .some((id) => new RegExp(`(^|[^\\w#])${escape(flat(id))}(?![\\w])`).test(flat(part)));
+}
+
+// Rows of the decision log under phase `assumed`, numbered from 1 after the header, the way a
+// walkthrough note's ref writes them ("decisions #9").
+export function assumedDecisions(file) {
+  if (!existsSync(file)) return [];
+  const [header, ...rows] = readFileSync(file, 'utf8').split(/\r?\n/);
+  const cols = header.split('\t');
+  const phase = cols.indexOf('phase'), decision = cols.indexOf('decision');
+  if (phase === -1 || decision === -1) return [];
+  return rows.map((line, i) => ({ row: i + 1, cells: line.split('\t') }))
+    .filter(({ cells }) => cells[phase]?.trim() === 'assumed')
+    .map(({ row, cells }) => ({ row, decision: (cells[decision] ?? '').trim() }));
+}
+
+// Notes of kind `assumed` anywhere in walkthrough.json: run-wide, on a flow, or on a step.
+export function assumedNotes(file) {
+  if (!existsSync(file)) return [];
+  const w = JSON.parse(readFileSync(file, 'utf8'));
+  const notes = [...(w.notes ?? [])];
+  for (const flow of w.flows ?? []) {
+    notes.push(...(flow.notes ?? []));
+    for (const step of flow.steps ?? []) if (step && typeof step === 'object') notes.push(...(step.notes ?? []));
+  }
+  return notes.filter((n) => n?.kind === 'assumed');
+}
+
+// The two parts of an Attention section, each from its marker to the other part's marker or the
+// end. A marker is a heading (`### For you`) or a bold label (`**For you**:`, also in a list item).
+// A part is null when its marker is missing.
+export function attentionParts(attention) {
+  const lines = attention.split('\n');
+  const marker = (name) => new RegExp(`^\\s*(#{1,6}\\s+|([-*+]\\s+)?(\\*\\*|__))\\s*${name}\\b`, 'i');
+  const at = { forYou: lines.findIndex((l) => marker('for you').test(l)), info: lines.findIndex((l) => marker('info').test(l)) };
+  const part = (start, other) => (start === -1 ? null : lines.slice(start, other > start ? other : undefined).join('\n'));
+  return { forYou: part(at.forYou, at.info), info: part(at.info, at.forYou) };
+}
 
 // The text under the first heading that names Attention, up to the next heading of the same or a
 // higher level. Null when there is no such heading.

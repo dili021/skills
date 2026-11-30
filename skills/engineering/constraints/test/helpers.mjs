@@ -10,7 +10,7 @@ const SCRIPTS = join(dirname(fileURLToPath(import.meta.url)), '..', 'scripts');
 
 export function makeRepo({ config } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'dili-bar-'));
-  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
+  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', windowsHide: true }).trim();
   git('init', '-q', '-b', 'main');
   git('config', 'user.email', 'test@example.test');
   git('config', 'user.name', 'Test');
@@ -25,7 +25,7 @@ export function makeRepo({ config } = {}) {
   // Runs a node script from the repo's scripts/ and returns { status, stdout, stderr }.
   const node = (script, args = [], opts = {}) => {
     const r = spawnSync(process.execPath, [join(dir, 'scripts', script), ...args],
-      { cwd: opts.cwd ?? dir, encoding: 'utf8', input: opts.input, env: { ...process.env, ...opts.env } });
+      { cwd: opts.cwd ?? dir, encoding: 'utf8', input: opts.input, env: { ...process.env, ...opts.env }, windowsHide: true });
     return { status: r.status, stdout: r.stdout, stderr: r.stderr };
   };
   return { dir, git, write, commit, node };
