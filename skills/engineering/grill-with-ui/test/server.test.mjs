@@ -5,7 +5,7 @@ import { spawn, spawnSync, execFileSync } from "node:child_process";
 import { closeSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { join, dirname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -13,7 +13,7 @@ const SERVER = join(here, "..", "server.mjs");
 const home = mkdtempSync(join(tmpdir(), "grill-home-"));
 const env = { ...process.env, GRILL_HOME: home };
 const tmp = (p) => mkdtempSync(join(tmpdir(), p));
-const run = (args, opts = {}) => execFileSync(process.execPath, [SERVER, ...args], { encoding: "utf8", env, ...opts }).trim();
+const run = (args, opts = {}) => execFileSync(process.execPath, [SERVER, ...args], { encoding: "utf8", env, windowsHide: true, ...opts }).trim();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const post = (url, body) => fetch(url + "send", { method: "POST", headers: { "content-type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body) });
 
@@ -24,10 +24,12 @@ function lineReader(stream) {
   return { lines, nth };
 }
 async function startServe(session, extra = []) {
-  const child = spawn(process.execPath, [SERVER, "serve", "--session", session, ...extra], { env, stdio: ["ignore", "pipe", "inherit"] });
+  const child = spawn(process.execPath, [SERVER, "serve", "--session", session, ...extra], { env, stdio: ["ignore", "pipe", "inherit"], windowsHide: true });
   const out = lineReader(child.stdout);
   const ready = JSON.parse(await out.nth(1));
-  const stop = () => new Promise((res) => { if (child.exitCode !== null) return res(); child.on("exit", res); child.kill(); });
+  // On Windows child.kill() terminates the child without running its SIGTERM handler, so it
+  // exits with exitCode null and signalCode set. Either one means it is gone.
+  const stop = () => new Promise((res) => { if (child.exitCode !== null || child.signalCode !== null) return res(); child.on("exit", res); child.kill(); });
   return { child, ready, out, stop };
 }
 const newSession = (cwd, topic = "Fonts") => JSON.parse(run(["new", "--topic", topic], { cwd }));
@@ -37,8 +39,9 @@ test("new: outside git the key comes from the cwd; state.json skeleton is writte
   const out = newSession(cwd);
   const real = realpathSync(cwd);
   assert.equal(out.project, real);
-  assert.equal(out.key, real.replace(/^\//, "").replace(/\//g, "-"));
-  assert.ok(out.session.startsWith(join(home, "sessions", out.key) + "/"), out.session);
+  // /tmp/x gives tmp-x on POSIX; C:\Users\x gives C-Users-x on Windows.
+  assert.equal(out.key, real.replace(/^[\\/]+/, "").replace(/[\\/:]+/g, "-"));
+  assert.ok(out.session.startsWith(join(home, "sessions", out.key) + sep), out.session);
   const state = JSON.parse(readFileSync(join(out.session, "state.json"), "utf8"));
   assert.equal(state.topic, "Fonts");
   assert.deepEqual(state.questions, []);
@@ -48,7 +51,7 @@ test("new: outside git the key comes from the cwd; state.json skeleton is writte
 
 test("new: a git repo and one of its worktrees share one key; two sessions never collide", () => {
   const repo = tmp("grill-repo-");
-  const git = (args, cwd) => execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...args], { cwd, stdio: "pipe" });
+  const git = (args, cwd) => execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...args], { cwd, stdio: "pipe", windowsHide: true });
   git(["init", "-q", "-b", "main"], repo);
   git(["commit", "-q", "--allow-empty", "-m", "init"], repo);
   const wt = join(tmp("grill-wt-"), "wt");
@@ -123,7 +126,7 @@ test("wait: blocks for a seq newer than --after (default: current last), prints 
   await post(s.ready.url, { actions: [{ q: "q1", type: "defer" }] });
   await s.out.nth(2);
 
-  const w = spawn(process.execPath, [SERVER, "wait", "--session", session, "--after", "1", "--timeout", "5"], { env, stdio: ["ignore", "pipe", "inherit"] });
+  const w = spawn(process.execPath, [SERVER, "wait", "--session", session, "--after", "1", "--timeout", "5"], { env, stdio: ["ignore", "pipe", "inherit"], windowsHide: true });
   const wo = lineReader(w.stdout);
   await sleep(400);
   assert.equal(wo.lines.length, 0, "nothing printed before a new send");
@@ -138,7 +141,7 @@ test("wait: blocks for a seq newer than --after (default: current last), prints 
   // Sleeping before the post bets on cold-start time and loses that bet on a loaded machine.
   // Post until the wait answers instead, and assert on what it printed rather than on how
   // many tries it took.
-  const w2 = spawn(process.execPath, [SERVER, "wait", "--session", session, "--timeout", "20"], { env, stdio: ["ignore", "pipe", "inherit"] });
+  const w2 = spawn(process.execPath, [SERVER, "wait", "--session", session, "--timeout", "20"], { env, stdio: ["ignore", "pipe", "inherit"], windowsHide: true });
   const wo2 = lineReader(w2.stdout);
   const exited2 = new Promise((res) => w2.on("exit", res));
   for (let i = 0; i < 80 && !wo2.lines.length; i++) {
@@ -150,7 +153,7 @@ test("wait: blocks for a seq newer than --after (default: current last), prints 
   assert.ok(seen2.seq > 2, `default --after skips everything already on disk (printed seq ${seen2.seq})`);
   assert.equal(seen2.actions[0].type, "reopen", "and prints a send that arrived after it started");
 
-  const w3 = spawn(process.execPath, [SERVER, "wait", "--session", session, "--timeout", "0.5"], { env, stdio: ["ignore", "pipe", "inherit"] });
+  const w3 = spawn(process.execPath, [SERVER, "wait", "--session", session, "--timeout", "0.5"], { env, stdio: ["ignore", "pipe", "inherit"], windowsHide: true });
   const wo3 = lineReader(w3.stdout);
   assert.equal(await new Promise((res) => w3.on("exit", res)), 3);
   assert.equal(wo3.lines.length, 0);
@@ -261,7 +264,7 @@ function seeded(fields = {}) {
 }
 function patch(session, body, extra = []) {
   const input = body === undefined ? "" : typeof body === "string" ? body : JSON.stringify(body);
-  const r = spawnSync(process.execPath, [SERVER, "patch", "--session", session, ...extra], { env, input, encoding: "utf8" });
+  const r = spawnSync(process.execPath, [SERVER, "patch", "--session", session, ...extra], { env, input, encoding: "utf8", windowsHide: true });
   return { code: r.status, out: r.stdout, err: r.stderr };
 }
 function applied(session, body, extra) {
@@ -576,7 +579,7 @@ test("patch: a stdin that cannot be read exits non-zero with one stderr line and
   // A directory as stdin: not a TTY, and reading it fails with EISDIR on every platform we run on.
   const fd = openSync(tmp("grill-stdin-dir-"), "r");
   let r;
-  try { r = spawnSync(process.execPath, [SERVER, "patch", "--session", session], { env, stdio: [fd, "pipe", "pipe"], encoding: "utf8" }); } finally { closeSync(fd); }
+  try { r = spawnSync(process.execPath, [SERVER, "patch", "--session", session], { env, stdio: [fd, "pipe", "pipe"], encoding: "utf8", windowsHide: true }); } finally { closeSync(fd); }
   assert.notEqual(r.status, 0);
   assert.equal(r.stdout, "", "nothing on stdout");
   assert.match(r.stderr, /^grill: [^\n]*stdin[^\n]*\n$/, `exactly one grill: line on stderr, got: ${r.stderr}`);
@@ -586,7 +589,7 @@ test("patch: a stdin that cannot be read exits non-zero with one stderr line and
 
 test("patch: a patch that reaches stdin after the server has started reading is still applied", async () => {
   const session = seeded({ questions: [qn("q1", 1)] });
-  const child = spawn(process.execPath, [SERVER, "patch", "--session", session], { env, stdio: ["pipe", "pipe", "pipe"] });
+  const child = spawn(process.execPath, [SERVER, "patch", "--session", session], { env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
   let out = "", err = "";
   child.stdout.on("data", (d) => (out += d));
   child.stderr.on("data", (d) => (err += d));
@@ -662,7 +665,7 @@ test("patch round trip: new → patch round 1 → serve → POST /send → patch
 
 test("cli: an unknown subcommand prints usage and exits 2, including inherited names like toString", () => {
   for (const name of ["bogus", "toString", "__proto__", "constructor"]) {
-    const r = spawnSync(process.execPath, [SERVER, name], { encoding: "utf8", env });
+    const r = spawnSync(process.execPath, [SERVER, name], { encoding: "utf8", env, windowsHide: true });
     assert.equal(r.status, 2, `${name} must exit 2`);
     assert.equal(r.stdout, "", `${name} must print nothing on stdout`);
     assert.match(r.stderr, /^grill: usage: server\.mjs [^\n]+\n$/, `${name} must print one usage line`);

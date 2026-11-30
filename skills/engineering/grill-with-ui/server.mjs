@@ -58,7 +58,7 @@ function mustSession(o) {
 function projectRoot(cwd) {
   try {
     const common = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"],
-      { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+      { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true }).trim();
     return fs.realpathSync(path.dirname(common));
   } catch { return fs.realpathSync(cwd); }
 }
