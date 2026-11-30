@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bump the plugin version, commit everything, push.
+# Run every skill's tests, then bump the plugin version, commit everything, push.
 #
 #   ./scripts/release.sh [patch|minor|major] [-m "commit message"]
 #
@@ -14,6 +14,13 @@ cd "$ROOT"
 LEVEL="${1:-patch}"
 MSG=""
 [ "${2:-}" = "-m" ] && MSG="${3:?-m needs a message}"
+
+# Every skill's test suite passes before anything is bumped or committed.
+for dir in skills/*/*/test; do
+  [ -d "$dir" ] || continue
+  echo "Testing $dir"
+  node --test --test-reporter=dot "$dir/*.test.mjs" || { echo "Tests failed in $dir. Nothing was bumped or committed." >&2; exit 1; }
+done
 
 node "$ROOT/scripts/sync-manifest.mjs"
 NEW=$(node -e "
