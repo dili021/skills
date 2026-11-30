@@ -81,7 +81,7 @@ The defaults are the five canonical roles, each label string equal to its name: 
 
 Offer **multi-context** (a root `GLOSSARY-MAP.md` pointing to per-context `GLOSSARY.md` files) only when exploration found monorepo signals. Then confirm which layout they want.
 
-**Section D: Handoff.** Ask one question: does finished work reach the base branch through a pull request, or through a local merge? Recommend pull request when the git host's CLI is signed in and recent history merges that way. Recommend local branch otherwise. For a local merge, ask one more: may the run push its work branch, so that CI and review bots that react to pushed branches still see it? Recommend yes when the git host runs anything on branch pushes. Record the answers and the base branch in `docs/agents/handoff.md`, from [handoff.md](./handoff.md).
+**Section D: Handoff.** Ask one question: does finished work reach the base branch through a pull request, or through a local merge? Recommend pull request when the git host's CLI is signed in and recent history merges that way. Recommend local branch otherwise. For a local merge, ask one more: may the run push its work branch, so that CI and review bots that react to pushed branches still see it? Recommend yes when the git host runs anything on branch pushes. Record the answers and the base branch in `docs/agents/handoff.md`, from [handoff.md](./handoff.md). For a pull request, fill its Threads section with the host's own tool and thread statuses.
 
 ### 3. Confirm and edit
 
