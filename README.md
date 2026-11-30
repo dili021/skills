@@ -48,6 +48,8 @@ skills/              mine. The only skills the plugin loads
   productivity/      interviews, handoff, standup, teaching, writing for agents
   writing/           unslop
   personal/          whiteboard-defense
+agents/              subagents the skills spawn: the code-review axes and the verifier, on
+                     Opus at effort xhigh. Claude Code loads this folder without a manifest entry
 sources/             upstream text, untouched, never loaded
   mattpocock/  pstack/  addyosmani/  jasonku09/
 hooks/
@@ -57,7 +59,7 @@ scripts/
   new-skill.sh       scaffold a skill and update the manifest
   sync-manifest.mjs  regenerate plugin.json from what's on disk
   sources.mjs        see upstream changes and merge them into my skills
-  release.sh         bump the version, commit, push
+  release.sh         run every skill's tests, bump the version, commit, push
 SOURCES.json         the upstream repos, the commit each is pinned at, and which source
                      each of my skills derives from
 ```
