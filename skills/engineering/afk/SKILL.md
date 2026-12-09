@@ -69,7 +69,8 @@ Take a task from its brief to **merge-ready** without the user: built, proven, r
     2. **For you**: the Attention's "For you" items, numbered, every one of them. Each says what to decide or do, links its thread, and gives your recommendation. With none, say the person can merge.
     3. One status line: criteria passed of total, `check`, the verdict, CI. A criterion that did not pass gets its own line below it.
     4. Links: the PR, or the branch with the merge command from `docs/agents/handoff.md`; the review page; the walkthrough.
-    5. One line with the number of lesson candidates on the review page.
+    5. **Merge order**, when the route was `lanes`: every lane's PR or branch, numbered in the order the person merges them, each with the reason for its place (a file two lanes change, a rule one lane adds that another lane's code must pass) and what follows its merge (base merged into the branches still open, `check` again). Settle the order by merging the lane branches onto the current base in that order, in a scratch worktree, and running `check` there: a conflict or a red step either changes the order or becomes the note on that line.
+    6. One line with the number of lesson candidates on the review page.
 
     The classes:
     - **merge-ready**: verdict passed, checks green on the current base, nothing waiting. On a local branch this class needs `node scripts/gate.mjs merge-ready`, run in the run's worktree, to exit 0; the status line says it did. Without the gate, say the class is your own judgement.
