@@ -1,7 +1,6 @@
 ---
 name: afk
-description: Drive a task from its brief to a merge-ready pull request or branch while I am away.
-disable-model-invocation: true
+description: "Drive a task from its brief to a merge-ready pull request or branch while I am away. Trigger only when the user says \"afk\"."
 argument-hint: "ticket, spec, issue or problem statement"
 ---
 

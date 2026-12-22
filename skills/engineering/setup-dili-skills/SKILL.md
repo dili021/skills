@@ -1,7 +1,6 @@
 ---
 name: setup-dili-skills
-description: "Configure this repo for the skills: issue tracker, triage labels, domain docs, the quality bar, the verify CLI and the lessons file, then turn the flow on for this clone. Run once per repo, again in each clone that joins, and with `off` to turn it off."
-disable-model-invocation: true
+description: "Configure this repo for the skills: issue tracker, triage labels, domain docs, the quality bar, the verify CLI and the lessons file, then turn the flow on for this clone. Run once per repo, again in each clone that joins, and with `off` to turn it off. Trigger only when the user says \"setup dili skills\"."
 ---
 
 # Setup dili skills
@@ -146,7 +145,7 @@ Skip when `CONSTRAINTS.md` already exists and its rows cover every stack you fou
 
 ### 6. The verify CLI
 
-Skip when `docs/agents/verify.md` already exists; an older `.claude/skills/verify-*/` is moved there by `/maintain-verification-skill`. Otherwise read [`../create-verification-skill/SKILL.md`](../create-verification-skill/SKILL.md) and run its process here. It is user-invoked, so the Skill tool cannot start it. Done when the verify CLI has run once end to end and the evidence and the receipt survived `down`.
+Skip when `docs/agents/verify.md` already exists; an older `.claude/skills/verify-*/` is moved there by `/maintain-verification-skill`. Otherwise read [`../create-verification-skill/SKILL.md`](../create-verification-skill/SKILL.md) and run its process here. Done when the verify CLI has run once end to end and the evidence and the receipt survived `down`.
 
 When the app cannot be started here (missing credentials, VPN, seed data), stop this step, say exactly what is missing, and carry on to the report. The user fixes the dev setup and re-runs this skill.
 

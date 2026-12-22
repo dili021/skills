@@ -1,7 +1,6 @@
 ---
 name: ask-dili
-description: Ask which skill or flow fits your situation. A router over the skills in this repo.
-disable-model-invocation: true
+description: "Ask which skill or flow fits your situation. A router over the skills in this repo. Trigger only when the user says \"ask dili\" or asks which skill to use."
 ---
 
 # Ask dili
@@ -67,6 +66,8 @@ You merge into the base branch. No skill here does.
 ## Context between phases
 
 Read [PHASE-BOUNDARIES.md](PHASE-BOUNDARIES.md) at the gap between two phases: continue, `/clear`, `/handoff`, a subagent, or `/compact`, asked in that order. **`/handoff`** writes a portable file when the work moves to another directory, harness or person.
+
+Back in a thread you left days ago: **`/catch-up`** checks whether its work is still needed. If not, it closes the pull request and the ticket and settles the thread. If so, it says where things stand and what comes next.
 
 ## Vocabulary underneath
 

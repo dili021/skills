@@ -1,7 +1,6 @@
 ---
 name: whiteboard-defense
-description: Explain a shipped system so I can defend it at a whiteboard.
-disable-model-invocation: true
+description: "Explain a shipped system so I can defend it at a whiteboard. Trigger only when the user says \"whiteboard defense\"."
 argument-hint: "topic, ticket or branch (empty: pick from the active branch or PR)"
 ---
 

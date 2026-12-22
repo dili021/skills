@@ -6,8 +6,9 @@ Version 1 is one flow: a problem becomes a contract, an agent runs the contract 
 pull request, and I give the verdict. The skills are mine. Most are derived from
 [mattpocock/skills](https://github.com/mattpocock/skills), some from
 [poteto/pstack](https://github.com/cursor/plugins/tree/main/pstack),
-[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) and
-[jasonku09/grill-with-ui](https://github.com/jasonku09/grill-with-ui), all MIT. Their text sits
+[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills),
+[jasonku09/grill-with-ui](https://github.com/jasonku09/grill-with-ui) and
+[t3dotgg/tstack](https://github.com/t3dotgg/tstack), all MIT. Their text sits
 untouched under `sources/`, so an upstream update never overwrites a skill of mine.
 
 ## Install (per machine)
@@ -51,7 +52,7 @@ skills/              mine. The only skills the plugin loads
 agents/              subagents the skills spawn: the code-review axes and the verifier, on
                      Opus at effort xhigh. Claude Code loads this folder without a manifest entry
 sources/             upstream text, untouched, never loaded
-  mattpocock/  pstack/  addyosmani/  jasonku09/
+  mattpocock/  pstack/  addyosmani/  jasonku09/  tstack/
 hooks/
   hooks.json         SessionStart hook
   unslop-rule.sh     the always-on writing rule it prints
@@ -132,7 +133,8 @@ Most skills derive from Matt Pocock's, MIT © Matt Pocock, see `LICENSE.mattpoco
 `LICENSE.pstack`. `grill-with-ui` derives
 from Jason Ku's, MIT © Jason Ku, see `LICENSE.jasonku09`; it needs Node 20+ at run time.
 `constraints` follows Addy Osmani's `constraint-driven-development` and carries his floor
-guard script with one added rule, MIT © Addy Osmani, see `LICENSE.addyosmani`. `pr` credits
+guard script with one added rule, MIT © Addy Osmani, see `LICENSE.addyosmani`. `catch-up`
+derives from Theo Browne's, MIT © Theo Browne, see `LICENSE.tstack`. `pr` credits
 Dex Horthy's `show-me` in its own `CREDITS.md`. My changes and my own skills (`afk`,
 `verdict`, `lanes`, `ask-dili`, `flow-map`, `walkthrough`, `whiteboard-defense`, `standup`) are MIT © Stefan Dili. `find-skills`
 (vercel-labs) is not carried here, it stays installed through the `skills` CLI.

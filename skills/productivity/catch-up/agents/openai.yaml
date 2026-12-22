@@ -1,0 +1,3 @@
+interface:
+  display_name: "Catch Up"
+  short_description: "Reopen an old thread, or close it out"

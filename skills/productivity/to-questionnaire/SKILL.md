@@ -1,7 +1,6 @@
 ---
 name: to-questionnaire
-description: Turn a decision you can't fully answer into a questionnaire for someone else to fill in.
-disable-model-invocation: true
+description: "Turn a decision you can't fully answer into a questionnaire for someone else to fill in. Trigger only when the user says \"to questionnaire\" or asks for a questionnaire someone else fills in."
 ---
 
 Turn something the user can't answer alone into a **questionnaire**: a single shareable HTML page the user sends to one person to fill in async, or fills out together with them over a meeting. The recipient holds knowledge the user lacks; the questionnaire pulls it out of them. The page has an answer box under every question, keeps answers in the recipient's browser between visits, and ends with a **Copy answers** button that puts every question and answer on the clipboard as Markdown, so the recipient replies by pasting.

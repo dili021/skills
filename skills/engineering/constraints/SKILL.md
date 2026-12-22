@@ -1,7 +1,6 @@
 ---
 name: constraints
-description: "Write this project's quality bar as CONSTRAINTS.md: rules with numbers, each with the command that checks it."
-disable-model-invocation: true
+description: "Write this project's quality bar as CONSTRAINTS.md: rules with numbers, each with the command that checks it. Trigger only when the user says \"constraints\" or asks to write CONSTRAINTS.md."
 metadata:
   credits:
     skill: constraint-driven-development

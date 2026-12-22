@@ -1,7 +1,6 @@
 ---
 name: grill-with-ui
-description: Run a grilling interview on a local browser page instead of the terminal. Every question is laid out with its recommendation, answerable in any order, with a per-question discussion thread and one "Send to Agent" button. Use when the user says "grill with ui", invokes /grill-with-ui with a topic, or says "/grill-with-ui resume".
-disable-model-invocation: true
+description: "Run a grilling interview on a local browser page instead of the terminal, one card per question with its recommendation and a discussion thread. Trigger only when the user says \"grill with ui\", or \"grill with ui resume\" to reopen one."
 ---
 
 # grill-with-ui

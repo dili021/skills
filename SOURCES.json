@@ -52,12 +52,28 @@
       "mirror": [
         "skills/constraint-driven-development"
       ]
+    },
+    {
+      "name": "tstack",
+      "url": "https://github.com/t3dotgg/tstack.git",
+      "branch": "main",
+      "license": "MIT",
+      "pinned": "b4260d887cf22bd26617cdf86847138577d46414",
+      "pinnedDate": "2026-12-14T05:15:07.000Z",
+      "mirror": [
+        "skills/catch-up"
+      ]
     }
   ],
   "derived": {
     "ask-dili": {
       "upstream": "mattpocock",
       "path": "skills/engineering/ask-matt",
+      "mode": "watch"
+    },
+    "catch-up": {
+      "upstream": "tstack",
+      "path": "skills/catch-up",
       "mode": "watch"
     },
     "code-review": {

@@ -1,8 +1,7 @@
 ---
 name: standup
-description: Short Serbian bullet list for a standup, what got done on the last workday and what is planned today.
+description: "Short Serbian bullet list for a standup, what got done on the last workday and what is planned today. Trigger only when the user says \"standup\"."
 argument-hint: "Day to report (default: the last workday)"
-disable-model-invocation: true
 ---
 
 # Standup

@@ -1,6 +1,6 @@
 {
   "name": "dili-skills",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "description": "Stefan's agent skills: one flow from a problem to a merge-ready pull request, with the proof built in. Derived from Matt Pocock's skills, poteto's pstack and Addy Osmani's agent-skills.",
   "author": {
     "name": "Stefan Dili",
@@ -50,6 +50,7 @@
     "./skills/engineering/wayfinder",
     "./skills/engineering/wizard",
     "./skills/personal/whiteboard-defense",
+    "./skills/productivity/catch-up",
     "./skills/productivity/grill-me",
     "./skills/productivity/grilling",
     "./skills/productivity/handoff",

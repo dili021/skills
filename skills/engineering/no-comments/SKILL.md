@@ -1,7 +1,6 @@
 ---
 name: no-comments
-description: "Spawn Comment Sicko, fix accepted findings, and offer encodings for claimed constraints."
-disable-model-invocation: true
+description: "Spawn Comment Sicko, fix accepted findings, and offer encodings for claimed constraints. Trigger only when the user says \"comment sicko\" or \"run no-comments\"."
 ---
 
 # No comments

@@ -4,14 +4,13 @@ The skill-specific branch of [`writing-for-agents`](SKILL.md): what changes when
 
 ## Invocation
 
-Two choices, trading the two loads:
+Three choices, trading the two loads:
 
-- A **model-invoked** skill keeps a `description`, so the agent can fire it autonomously, and other skills can reach it. You can still type its name: model-invocation always _includes_ user reach; a description only ever adds agent discovery, never removes the human's. The description is the skill's top-level context pointer, forced to stay loaded at all times: permanent context load in exchange for discoverability. A model-invoked skill whose content is all reference is also one home for shared reference: another skill can invoke it, so reference needed by several skills lives in one place. Mechanics: omit `disable-model-invocation`, and write a model-facing description carrying the trigger branches (the pointer-writing rules in `SKILL.md` apply in full).
-- A **user-invoked** skill strips the description from the agent's reach: only the human typing its name can invoke it, and no other skill can. Zero context load, but it spends cognitive load: you are the index that must remember it exists. Mechanics: set `disable-model-invocation: true`; the `description` becomes human-facing: a one-line summary, trigger lists stripped.
+- A **model-invoked** skill keeps a model-facing `description` with its trigger branches, so the agent fires it on its own when a branch matches, and other skills can reach it. The description is the skill's top-level context pointer, loaded at all times: permanent context load in exchange for discoverability. A model-invoked skill whose content is all reference is also one home for shared reference: another skill can invoke it, so reference needed by several skills lives in one place. Mechanics: omit `disable-model-invocation`, and write the description with the pointer-writing rules in `SKILL.md`.
+- A **phrase-triggered** skill is a flow the human starts. Its description is a one-line summary followed by `Trigger only when the user says "<phrase>".`, with the skill's name as the phrase and at most one more the human actually types. The human starts it in plain words, anywhere in a message, next to other phrase-triggered skills, and other skills can still reach it. The context load is one short line. Mechanics: omit `disable-model-invocation`; in `agents/openai.yaml` leave out the `policy` block.
+- A **user-invoked** skill (`disable-model-invocation: true`, plus `policy.allow_implicit_invocation: false` in `agents/openai.yaml`) is reachable only by typing `/name`. Avoid it: the harness then treats the rest of the message as the skill's argument, a second skill cannot load in the same message, no other skill can fire it, and an agent reading the injected skill list reports it as missing.
 
-Pick model-invocation only when the agent must reach the skill on its own, or another skill must. If it only ever fires by hand, make it user-invoked and pay no context load.
-
-Shared reference that two user-invoked skills both need can live in neither: with no descriptions, neither can fire the other. Push it to a plain file outside the skill system: external reference any skill can point at.
+Pick model-invocation when the agent must reach the skill on its own. Everything the human starts by hand is phrase-triggered.
 
 ## Splitting by invocation
 

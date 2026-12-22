@@ -1,7 +1,6 @@
 ---
 name: create-verification-skill
-description: "Generate a project's verify CLI and its guide, so agents drive the app the way a user does: any language, framework, or platform. Use for /create-verification-skill, \"make a control skill for this repo\", or when a project has no scripted way to prove UI/CLI/service behavior."
-disable-model-invocation: true
+description: "Generate a project's verify CLI and its guide, so agents drive the app the way a user does: any language, framework, or platform. Trigger only when the user says \"create verification skill\" or \"make a control skill for this repo\"."
 ---
 
 # Create a verification skill
