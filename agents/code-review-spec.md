@@ -1,8 +1,8 @@
 ---
 name: code-review-spec
 description: Spec axis of the code-review skill. Reviews a diff against the issue or spec it came from. Spawned by code-review, not on its own.
-model: opus
-effort: xhigh
+model: claude-opus-5-6
+effort: high
 tools: Read, Grep, Glob, Bash
 ---
 

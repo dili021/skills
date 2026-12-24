@@ -50,7 +50,7 @@ skills/              mine. The only skills the plugin loads
   writing/           unslop
   personal/          whiteboard-defense
 agents/              subagents the skills spawn: the code-review axes and the verifier, on
-                     Opus at effort xhigh. Claude Code loads this folder without a manifest entry
+                     Opus 5.6 at effort high. Claude Code loads this folder without a manifest entry
 sources/             upstream text, untouched, never loaded
   mattpocock/  pstack/  addyosmani/  jasonku09/  tstack/
 hooks/

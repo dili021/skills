@@ -57,7 +57,7 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 ### 4. Spawn both sub-agents in parallel
 
-Run both on Opus 5.5 at effort xhigh. In Claude Code, spawn them with the Agent tool as `subagent_type` `dili-skills:code-review-standards` and `dili-skills:code-review-spec`; this plugin's `agents/` defines both with that model and effort. Where those types are missing, use the Agent tool with `model: "opus"` and `effort: "xhigh"`. Through T3 `delegate_task`, use model `claude-opus-5-5` with `options: { "effort": "xhigh" }`.
+Run both as fresh subagents on Opus 5.6 at effort high. Their independence comes from a clean context, so they may run on the same model as the author. In Claude Code, spawn them with the Agent tool as `subagent_type` `dili-skills:code-review-standards` and `dili-skills:code-review-spec`; this plugin's `agents/` defines both with that model and effort. Where those types are missing, use the Agent tool with `model: "opus"` and `effort: "high"`. Through T3 `delegate_task`, use model `claude-opus-5-6` with `options: { "effort": "high" }`.
 
 **Standards sub-agent prompt** should include:
 

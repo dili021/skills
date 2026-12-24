@@ -1,8 +1,8 @@
 ---
 name: code-review-standards
 description: Standards axis of the code-review skill. Reviews a diff against the repo's documented coding standards and the smell baseline the prompt carries. Spawned by code-review, not on its own.
-model: opus
-effort: xhigh
+model: claude-opus-5-6
+effort: high
 tools: Read, Grep, Glob, Bash
 ---
 
